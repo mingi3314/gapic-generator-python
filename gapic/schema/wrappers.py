@@ -30,7 +30,6 @@ Documentation is consistently at ``{thing}.meta.doc``.
 import collections
 import copy
 import dataclasses
-import functools
 import json
 import keyword
 import re
@@ -1277,20 +1276,16 @@ class RoutingParameter:
         """
         return re.compile(f"^{self._convert_to_regex(path_template)}$")
 
-    # Use caching to avoid repeated computation
-    # TODO(https://github.com/googleapis/gapic-generator-python/issues/2161):
-    # Use `@functools.cache` instead of `@functools.lru_cache` once python 3.8 is dropped.
-    # https://docs.python.org/3/library/functools.html#functools.cache
-    @functools.lru_cache(maxsize=None)
-    def to_regex(self) -> Pattern:
+    # Use caching to avoid repeated computation.
+    @utils.cached_property
+    def _regex(self) -> Pattern:
         return self._to_regex(self.path_template)
 
-    @property
-    # Use caching to avoid repeated computation
-    # TODO(https://github.com/googleapis/gapic-generator-python/issues/2161):
-    # Use `@functools.cache` instead of `@functools.lru_cache` once python 3.8 is dropped.
-    # https://docs.python.org/3/library/functools.html#functools.cache
-    @functools.lru_cache(maxsize=None)
+    def to_regex(self) -> Pattern:
+        return self._regex
+
+    # Use caching to avoid repeated computation.
+    @utils.cached_property
     def key(self) -> Union[str, None]:
         if self.path_template == "":
             return self.field
